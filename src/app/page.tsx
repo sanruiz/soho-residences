@@ -3,6 +3,7 @@ import { NavigationBar } from "@/components/NavigationBar";
 import { ContactForm } from "@/components/ContactForm";
 import { BrochureButton } from "@/components/BrochureButton";
 import { Footer } from "@/components/Footer";
+import { ImageCarousel } from "@/components/ImageCarousel";
 
 export default function Home() {
   return (
@@ -50,15 +51,7 @@ export default function Home() {
           id="render"
           className="w-full flex items-center justify-center h-screen bg-white"
         >
-          <div className="w-full h-full pt-16 relative">
-            <Image
-              src="/images/Scene2.png"
-              alt="Soho Residences Los Cabos - Property Render"
-              fill
-              className="object-cover object-center md:object-top"
-              priority
-            />
-          </div>
+          <ImageCarousel />
         </section>
 
         {/* SECTION 3 - INQUIRY FORM */}
