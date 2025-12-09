@@ -17,9 +17,8 @@ const cardo = Cardo({
 });
 
 export const metadata: Metadata = {
-  title: "Soho Residences Los Cabos | Luxury Beachfront Living",
-  description:
-    "Exclusive luxury beachfront condos in Cabo San Lucas. Premium amenities, ocean views & world-class design.",
+  title: "Soho Residences Los Cabos",
+  description: "The first ever residences by Soho House come to Cabo del Sol",
   keywords: [
     "Soho Residences",
     "Los Cabos",
@@ -38,9 +37,8 @@ export const metadata: Metadata = {
     canonical: "https://sohoresidencesloscabos.com",
   },
   openGraph: {
-    title: "Soho Residences Los Cabos | Luxury Beachfront Living",
-    description:
-      "Exclusive luxury beachfront condos in Cabo San Lucas. Premium amenities, ocean views & world-class design.",
+    title: "Soho Residences Los Cabos",
+    description: "The first ever residences by Soho House come to Cabo del Sol",
     url: "https://sohoresidencesloscabos.com",
     siteName: "Soho Residences Los Cabos",
     images: [
@@ -56,9 +54,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Soho Residences Los Cabos | Luxury Beachfront Living",
-    description:
-      "Exclusive luxury beachfront condos in Cabo San Lucas. Premium amenities, ocean views & world-class design.",
+    title: "Soho Residences Los Cabos",
+    description: "The first ever residences by Soho House come to Cabo del Sol",
     images: ["/images/Scene2.png"],
   },
   robots: {
