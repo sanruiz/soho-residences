@@ -46,7 +46,7 @@ export const metadata: Metadata = {
         url: "/images/Scene2.png",
         width: 1200,
         height: 630,
-        alt: "Soho Residences Los Cabos - Luxury Beachfront Property",
+        alt: "Soho Residences Los Cabos - The first ever residences by Soho House come to Cabo del Sol",
       },
     ],
     locale: "en_US",
