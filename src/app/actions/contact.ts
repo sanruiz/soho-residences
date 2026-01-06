@@ -1,6 +1,6 @@
 "use server";
 
-import { put, list } from "@vercel/blob";
+import { put } from "@vercel/blob";
 
 interface ContactFormData {
   isSohoMember: string;
@@ -13,48 +13,19 @@ interface ContactFormData {
   submittedAt: string;
 }
 
-const BLOB_FILENAME = "contacts.csv";
+// Prefijo para organizar los contactos en una carpeta
+const CONTACTS_FOLDER = "contacts";
 
-const CSV_HEADERS = [
-  "Submitted At",
-  "Full Name",
-  "Email",
-  "Phone Number",
-  "Soho Member",
-  "Bedrooms",
-  "Real Estate Agent",
-  "How Did You Hear",
-];
-
-function escapeCSV(value: string): string {
-  if (value.includes(",") || value.includes('"') || value.includes("\n")) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
-
-async function getExistingCsvContent(): Promise<string> {
-  try {
-    // List blobs to find our CSV file
-    const { blobs } = await list({ prefix: BLOB_FILENAME });
-
-    if (blobs.length > 0) {
-      // Fetch the existing content
-      const response = await fetch(blobs[0].url);
-      if (response.ok) {
-        return await response.text();
-      }
-    }
-  } catch {
-    console.log("No existing CSV found, creating new one");
-  }
-
-  // Return headers if no existing file
-  return CSV_HEADERS.join(",") + "\n";
+// Genera un ID único para cada contacto basado en timestamp
+function generateContactId(): string {
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 }
 
 export async function submitContactForm(formData: FormData) {
   try {
+    const contactId = generateContactId();
+    const submittedAt = new Date().toISOString();
+
     const data: ContactFormData = {
       isSohoMember: (formData.get("member") as string) || "No",
       fullName: (formData.get("fullName") as string) || "",
@@ -63,7 +34,7 @@ export async function submitContactForm(formData: FormData) {
       bedrooms: (formData.get("bedrooms") as string) || "2",
       isRealEstateAgent: (formData.get("agent") as string) || "No",
       howDidYouHear: (formData.get("howDidYouHear") as string) || "Soho House",
-      submittedAt: new Date().toISOString(),
+      submittedAt,
     };
 
     // Validate required fields
@@ -71,30 +42,26 @@ export async function submitContactForm(formData: FormData) {
       return { success: false, error: "Please fill in all required fields" };
     }
 
-    // Get existing CSV content
-    const existingContent = await getExistingCsvContent();
+    // Crear un archivo JSON único para este contacto
+    // Siguiendo la best practice de Vercel: "Treat blobs as immutable"
+    // Esto elimina completamente la race condition
+    const contactData = {
+      id: contactId,
+      ...data,
+    };
 
-    const csvRow =
-      [
-        escapeCSV(data.submittedAt),
-        escapeCSV(data.fullName),
-        escapeCSV(data.email),
-        escapeCSV(data.phoneNumber),
-        escapeCSV(data.isSohoMember),
-        escapeCSV(data.bedrooms),
-        escapeCSV(data.isRealEstateAgent),
-        escapeCSV(data.howDidYouHear),
-      ].join(",") + "\n";
+    // Guardar como archivo JSON individual en la carpeta contacts/
+    // El timestamp en el nombre asegura orden cronológico al listar
+    await put(
+      `${CONTACTS_FOLDER}/${contactId}.json`,
+      JSON.stringify(contactData, null, 2),
+      {
+        access: "public",
+        contentType: "application/json",
+      }
+    );
 
-    // Append new row to existing content and upload
-    const newContent = existingContent + csvRow;
-
-    await put(BLOB_FILENAME, newContent, {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-    });
-
+    console.log(`Contact saved successfully: ${contactId}`);
     return { success: true };
   } catch (error) {
     console.error("Error saving contact:", error);

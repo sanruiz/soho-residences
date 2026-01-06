@@ -4,66 +4,59 @@ import Link from "next/link";
 
 // Token secreto para acceder a la página
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "soho-admin-2025";
-const BLOB_FILENAME = "contacts.csv";
+const CONTACTS_FOLDER = "contacts";
 
 interface Contact {
+  id: string;
   submittedAt: string;
   fullName: string;
   email: string;
   phoneNumber: string;
-  sohoMember: string;
+  isSohoMember: string;
   bedrooms: string;
-  realEstateAgent: string;
+  isRealEstateAgent: string;
   howDidYouHear: string;
 }
 
 async function getContacts(): Promise<Contact[]> {
   try {
-    // Find the CSV blob
-    const { blobs } = await list({ prefix: BLOB_FILENAME });
-    
-    if (blobs.length === 0) {
-      return [];
-    }
+    const allContacts: Contact[] = [];
+    let cursor: string | undefined;
+    let hasMore = true;
 
-    // Fetch the content from the blob URL
-    const response = await fetch(blobs[0].url);
-    const csvContent = await response.text();
-    
-    const lines = csvContent.trim().split("\n");
-    
-    // Skip header row
-    if (lines.length <= 1) return [];
-    
-    return lines.slice(1).map((line) => {
-      // Parse CSV line (handling quoted values)
-      const values: string[] = [];
-      let current = "";
-      let inQuotes = false;
-      
-      for (const char of line) {
-        if (char === '"') {
-          inQuotes = !inQuotes;
-        } else if (char === "," && !inQuotes) {
-          values.push(current);
-          current = "";
-        } else {
-          current += char;
+    // Paginar a través de todos los blobs
+    while (hasMore) {
+      const listResult = await list({
+        prefix: `${CONTACTS_FOLDER}/`,
+        cursor,
+      });
+
+      // Obtener el contenido de cada archivo JSON
+      for (const blob of listResult.blobs) {
+        if (blob.pathname.endsWith(".json")) {
+          try {
+            const response = await fetch(blob.url);
+            if (response.ok) {
+              const contactData = (await response.json()) as Contact;
+              allContacts.push(contactData);
+            }
+          } catch (error) {
+            console.error(`Error fetching contact ${blob.pathname}:`, error);
+          }
         }
       }
-      values.push(current);
-      
-      return {
-        submittedAt: values[0] || "",
-        fullName: values[1] || "",
-        email: values[2] || "",
-        phoneNumber: values[3] || "",
-        sohoMember: values[4] || "",
-        bedrooms: values[5] || "",
-        realEstateAgent: values[6] || "",
-        howDidYouHear: values[7] || "",
-      };
-    });
+
+      hasMore = listResult.hasMore;
+      cursor = listResult.cursor;
+    }
+
+    // Ordenar por fecha de envío (más recientes primero)
+    allContacts.sort(
+      (a, b) =>
+        new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()
+    );
+
+    return allContacts;
   } catch {
     return [];
   }
@@ -89,8 +82,12 @@ export default async function AdminContactsPage({
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Contact Submissions</h1>
-            <p className="text-gray-600 mt-1">{contacts.length} total contacts</p>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Contact Submissions
+            </h1>
+            <p className="text-gray-600 mt-1">
+              {contacts.length} total contacts
+            </p>
           </div>
           <div className="flex gap-3">
             <Link
@@ -107,7 +104,7 @@ export default async function AdminContactsPage({
             </Link>
           </div>
         </div>
-        
+
         {/* Table */}
         {contacts.length === 0 ? (
           <div className="bg-white rounded-lg shadow p-12 text-center">
@@ -149,41 +146,52 @@ export default async function AdminContactsPage({
                   {contacts.map((contact, index) => (
                     <tr key={index} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {new Date(contact.submittedAt).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {new Date(contact.submittedAt).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                         {contact.fullName}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        <a href={`mailto:${contact.email}`} className="text-blue-600 hover:underline">
+                        <a
+                          href={`mailto:${contact.email}`}
+                          className="text-blue-600 hover:underline"
+                        >
                           {contact.email}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        <a href={`tel:${contact.phoneNumber}`} className="text-blue-600 hover:underline">
+                        <a
+                          href={`tel:${contact.phoneNumber}`}
+                          className="text-blue-600 hover:underline"
+                        >
                           {contact.phoneNumber}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          contact.sohoMember === "Yes" 
-                            ? "bg-green-100 text-green-800" 
-                            : "bg-gray-100 text-gray-800"
-                        }`}>
-                          {contact.sohoMember}
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs ${
+                            contact.isSohoMember === "Yes"
+                              ? "bg-green-100 text-green-800"
+                              : "bg-gray-100 text-gray-800"
+                          }`}
+                        >
+                          {contact.isSohoMember}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {contact.bedrooms}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {contact.realEstateAgent}
+                        {contact.isRealEstateAgent}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {contact.howDidYouHear}
