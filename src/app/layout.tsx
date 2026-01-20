@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hanken_Grotesk, Cardo } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
 const hankenGrotesk = Hanken_Grotesk({
@@ -75,6 +76,7 @@ export default function RootLayout({
         className={`${hankenGrotesk.variable} ${cardo.variable} antialiased`}
       >
         {children}
+        <Analytics />
       </body>
       <GoogleAnalytics gaId="G-CVK50DS673" />
     </html>
