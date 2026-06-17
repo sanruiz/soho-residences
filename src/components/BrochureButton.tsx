@@ -17,7 +17,7 @@ export function BrochureButton({ className, children }: BrochureButtonProps) {
     });
 
     // Open the brochure PDF in a new tab
-    window.open("/documents/soho-residences-brochure.pdf", "_blank");
+    window.open("/documents/soho-residences-brochure-2026.pdf", "_blank");
   };
 
   return (
